@@ -1,98 +1,157 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useCallback, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { ReporteItem } from '@/components/ReporteItem';
+import { Colores } from '@/constants/colores';
+import { CATEGORIAS, cambiarEstado, contarPendientes, crearReporte, eliminarReporte, listarReportes, type Categoria, type NuevoReporte, type Reporte } from '@/db/reportes';
+import { obtenerPerfil } from '@/storage/perfil';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+export default function ReportesScreen() {
+  const db = useSQLiteContext();
+  const [reportes, setReportes] = useState<Reporte[]>([]);
+  const [pendientes, setPendientes] = useState(0);
+  const [titulo, setTitulo] = useState('');
+  const [barrio, setBarrio] = useState('');
+  const [categoria, setCategoria] = useState<Categoria | null>(null);
+  const [mensaje, setMensaje] = useState('');
+  const [esError, setEsError] = useState(false);
+
+  const mostrarMensaje = (texto: string, error = false) => {
+    setMensaje(texto);
+    setEsError(error);
+  };
+
+  const cargar = useCallback(async () => {
+    const [lista, total] = await Promise.all([listarReportes(db), contarPendientes(db)]);
+    setReportes(lista);
+    setPendientes(total);
+  }, [db]);
+
+  useFocusEffect(
+    useCallback(() => {
+      let activo = true;
+      (async () => {
+        const perfil = await obtenerPerfil();
+        if (activo) {
+          setBarrio((actual) => actual.trim() === '' ? perfil.barrio : actual);
+          await cargar();
+        }
+      })().catch(() => mostrarMensaje('No se pudieron cargar los datos.', true));
+      return () => { activo = false; };
+    }, [cargar])
   );
-}
 
-export default function HomeScreen() {
+  const guardar = async () => {
+    if (!categoria) {
+      mostrarMensaje('Elige una categoría.', true);
+      return;
+    }
+    const datos: NuevoReporte = { titulo, categoria, barrio };
+    try {
+      await crearReporte(db, datos);
+      setTitulo('');
+      setCategoria(null);
+      mostrarMensaje('Reporte guardado en este teléfono.');
+      await cargar();
+    } catch (error) {
+      mostrarMensaje(error instanceof Error ? error.message : 'No se pudo guardar el reporte.', true);
+    }
+  };
+
+  const actualizarEstado = async (id: number, resuelto: boolean) => {
+    await cambiarEstado(db, id, resuelto);
+    await cargar();
+  };
+
+  const quitar = async (id: number) => {
+    await eliminarReporte(db, id);
+    await cargar();
+  };
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    <KeyboardAvoidingView style={styles.pantalla} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <FlatList
+        data={reportes}
+        keyExtractor={(item) => String(item.id)}
+        renderItem={({ item }) => <ReporteItem reporte={item} onCambiarEstado={actualizarEstado} onEliminar={quitar} />}
+        ListHeaderComponent={
+          <View>
+            <Text style={styles.encabezado}>EcoReporte Cuenca</Text>
+            <Text style={styles.intro}>Cuida tu barrio. Registra un problema ambiental y haz seguimiento.</Text>
+            <View style={styles.resumen}>
+              <Text style={styles.resumenTexto}>{reportes.length} reportes</Text>
+              <Text style={styles.resumenTexto}>{pendientes} pendientes</Text>
+            </View>
+            <View style={styles.formulario}>
+              <Text style={styles.tituloSeccion}>Crear reporte</Text>
+              <Text style={styles.etiqueta}>¿Qué sucede?</Text>
+              <TextInput
+                value={titulo}
+                onChangeText={setTitulo}
+                placeholder="Ej. Basura junto al parque"
+                placeholderTextColor={Colores.textoSuave}
+                style={styles.input}
+                maxLength={120}
+                accessibilityLabel="Título del reporte"
+              />
+              <Text style={styles.etiqueta}>Categoría</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                {CATEGORIAS.map((opcion) => (
+                  <Pressable
+                    key={opcion.valor}
+                    onPress={() => setCategoria(opcion.valor)}
+                    style={[styles.chip, categoria === opcion.valor && styles.chipSeleccionado]}>
+                    <Text style={[styles.chipTexto, categoria === opcion.valor && styles.chipTextoSeleccionado]}>{opcion.icono} {opcion.etiqueta}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+              <Text style={styles.etiqueta}>Barrio</Text>
+              <TextInput
+                value={barrio}
+                onChangeText={setBarrio}
+                placeholder="Tu barrio"
+                placeholderTextColor={Colores.textoSuave}
+                style={styles.input}
+                accessibilityLabel="Barrio del reporte"
+              />
+              {mensaje !== '' && <Text style={[styles.mensaje, esError && styles.mensajeError]}>{mensaje}</Text>}
+              <Pressable onPress={guardar} style={styles.botonGuardar} accessibilityRole="button">
+                <Text style={styles.botonGuardarTexto}>Guardar reporte</Text>
+              </Pressable>
+            </View>
+            <Text style={styles.tituloLista}>Reportes recientes</Text>
+          </View>
+        }
+        ListEmptyComponent={<Text style={styles.vacio}>Todavía no hay reportes. Puedes crear el primero arriba.</Text>}
+        contentContainerStyle={styles.contenidoLista}
+        keyboardShouldPersistTaps="handled"
+      />
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  pantalla: { flex: 1, backgroundColor: Colores.fondo },
+  contenidoLista: { padding: 18, paddingBottom: 32 },
+  encabezado: { color: Colores.primario, fontSize: 26, fontWeight: '800' },
+  intro: { color: Colores.textoSuave, fontSize: 15, lineHeight: 22, marginTop: 6 },
+  resumen: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#EDE8F7', padding: 14, borderRadius: 14, marginTop: 16 },
+  resumenTexto: { color: Colores.primario, fontWeight: '700' },
+  formulario: { backgroundColor: Colores.tarjeta, borderRadius: 18, padding: 16, marginTop: 18, borderColor: Colores.borde, borderWidth: 1 },
+  tituloSeccion: { color: Colores.texto, fontSize: 19, fontWeight: '800', marginBottom: 12 },
+  etiqueta: { color: Colores.texto, fontWeight: '700', marginTop: 8, marginBottom: 7 },
+  input: { backgroundColor: '#FAF9FC', borderColor: Colores.borde, borderWidth: 1, borderRadius: 12, color: Colores.texto, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15 },
+  chips: { gap: 8, paddingVertical: 2 },
+  chip: { borderWidth: 1, borderColor: Colores.borde, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 9, backgroundColor: Colores.tarjeta },
+  chipSeleccionado: { backgroundColor: Colores.primario, borderColor: Colores.primario },
+  chipTexto: { color: Colores.texto, fontWeight: '600' },
+  chipTextoSeleccionado: { color: '#FFFFFF' },
+  mensaje: { color: Colores.exito, marginTop: 10, fontWeight: '600' },
+  mensajeError: { color: Colores.error },
+  botonGuardar: { backgroundColor: Colores.primario, alignItems: 'center', padding: 13, borderRadius: 12, marginTop: 13 },
+  botonGuardarTexto: { color: '#FFFFFF', fontWeight: '800', fontSize: 16 },
+  tituloLista: { color: Colores.texto, fontSize: 20, fontWeight: '800', marginTop: 22, marginBottom: 12 },
+  vacio: { color: Colores.textoSuave, textAlign: 'center', padding: 18, backgroundColor: Colores.tarjeta, borderRadius: 14 },
 });

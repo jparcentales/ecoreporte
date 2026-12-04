@@ -1,56 +1,60 @@
-# Welcome to your Expo app 👋
+# EcoReporte Cuenca
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicación móvil educativa para registrar reportes ambientales de Cuenca. El perfil se conserva en AsyncStorage y los reportes en SQLite, incluso al cerrar y volver a abrir la app.
 
-## Get started
+## Funciones
 
-1. Install dependencies
+- Crear reportes de basura, áreas verdes, agua u otros problemas.
+- Validar título, categoría y barrio antes de guardar.
+- Ver reportes pendientes y resueltos; los pendientes aparecen primero y los más nuevos arriba.
+- Marcar un reporte como resuelto o eliminarlo con confirmación.
+- Guardar, validar y borrar el perfil local del usuario.
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Ejecutar
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Abre el proyecto con Expo Go en un teléfono. Las librerías Expo se instalaron con `npx expo install` para usar las versiones compatibles con el SDK del proyecto.
 
-### Other setup steps
+## Estructura principal
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```text
+src/
+  app/        _layout.tsx, index.tsx, perfil.tsx
+  components/ ReporteItem.tsx
+  constants/  colores.ts
+  db/         database.ts, reportes.ts
+  storage/    perfil.ts
+```
 
-## Learn more
+## Evidencias de funcionamiento
 
-To learn more about developing your project with Expo, look at the following resources:
+Agrega aquí tres capturas tomadas después de ejecutar y probar la app: lista de reportes, creación de un reporte y perfil guardado. No se incluyen capturas porque la app todavía debe abrirse en Expo Go en el teléfono.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Referencias
 
-## Join the community
+Expo. (2026). *Create a project*. Expo Documentation. https://docs.expo.dev/get-started/create-a-project/
 
-Join our community of developers creating universal apps.
+Expo. (2026). *SQLite*. Expo Documentation. https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Expo. (2026). *@react-native-async-storage/async-storage*. Expo Documentation. https://docs.expo.dev/versions/v58.0.0/sdk/async-storage/
+
+## Declaración de uso de inteligencia artificial
+
+Se utilizó ChatGPT/Codex como apoyo para crear la estructura inicial de Expo, redactar y organizar archivos de la aplicación, y preparar este README a partir de la guía de clase. El estudiante debe revisar el código, ejecutar la aplicación, realizar las pruebas manuales y completar la tabla de trazabilidad con los cambios que haya hecho.
+
+## Trazabilidad
+
+| Requisito de la guía | Archivo(s) relacionado(s) | Estado |
+| --- | --- | --- |
+| Paleta EcoReporte | `src/constants/colores.ts` | Implementado |
+| Migración y tabla SQLite | `src/db/database.ts` | Implementado |
+| CRUD y validación de reportes | `src/db/reportes.ts` | Implementado |
+| Perfil persistente con AsyncStorage | `src/storage/perfil.ts`, `src/app/perfil.tsx` | Implementado |
+| Pestañas Reportes y Mi perfil | `src/app/_layout.tsx` | Implementado |
+| Crear, listar, resolver y eliminar reportes | `src/app/index.tsx`, `src/components/ReporteItem.tsx` | Implementado |
+| Cierre y reapertura en Expo Go | — | Pendiente de probar en el teléfono |
+| Evidencias de tres capturas | — | Pendiente de tomar y agregar |

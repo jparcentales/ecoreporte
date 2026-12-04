@@ -1,0 +1,66 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+
+export type Categoria = 'basura' | 'areas_verdes' | 'agua' | 'otro';
+
+export const CATEGORIAS: { valor: Categoria; etiqueta: string; icono: string }[] = [
+  { valor: 'basura', etiqueta: 'Basura', icono: '🗑️' },
+  { valor: 'areas_verdes', etiqueta: 'Áreas verdes', icono: '🌳' },
+  { valor: 'agua', etiqueta: 'Agua', icono: '💧' },
+  { valor: 'otro', etiqueta: 'Otro', icono: '📌' },
+];
+
+type FilaReporte = {
+  id: number;
+  titulo: string;
+  categoria: Categoria;
+  barrio: string;
+  resuelto: number;
+  creado_en: string;
+};
+
+export type Reporte = Omit<FilaReporte, 'resuelto'> & { resuelto: boolean };
+export type NuevoReporte = { titulo: string; categoria: Categoria; barrio: string };
+
+const aReporte = (fila: FilaReporte): Reporte => ({ ...fila, resuelto: fila.resuelto === 1 });
+
+export function validarReporte(datos: NuevoReporte): string | null {
+  if (datos.titulo.trim().length < 5) return 'El título debe tener al menos 5 caracteres.';
+  if (!CATEGORIAS.some((categoria) => categoria.valor === datos.categoria)) return 'Elige una categoría.';
+  if (datos.barrio.trim().length === 0) return 'Indica el barrio (o guárdalo en tu perfil).';
+  return null;
+}
+
+export async function listarReportes(db: SQLiteDatabase): Promise<Reporte[]> {
+  const filas = await db.getAllAsync<FilaReporte>(
+    'SELECT * FROM reportes ORDER BY resuelto ASC, id DESC'
+  );
+  return filas.map(aReporte);
+}
+
+export async function crearReporte(db: SQLiteDatabase, datos: NuevoReporte): Promise<number> {
+  const error = validarReporte(datos);
+  if (error) throw new Error(error);
+  const resultado = await db.runAsync(
+    'INSERT INTO reportes (titulo, categoria, barrio, creado_en) VALUES (?, ?, ?, ?)',
+    datos.titulo.trim(),
+    datos.categoria,
+    datos.barrio.trim(),
+    new Date().toISOString()
+  );
+  return resultado.lastInsertRowId;
+}
+
+export async function cambiarEstado(db: SQLiteDatabase, id: number, resuelto: boolean): Promise<void> {
+  await db.runAsync('UPDATE reportes SET resuelto = ? WHERE id = ?', resuelto ? 1 : 0, id);
+}
+
+export async function eliminarReporte(db: SQLiteDatabase, id: number): Promise<void> {
+  await db.runAsync('DELETE FROM reportes WHERE id = ?', id);
+}
+
+export async function contarPendientes(db: SQLiteDatabase): Promise<number> {
+  const fila = await db.getFirstAsync<{ total: number }>(
+    'SELECT COUNT(*) AS total FROM reportes WHERE resuelto = 0'
+  );
+  return fila?.total ?? 0;
+}
