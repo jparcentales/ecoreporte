@@ -79,7 +79,7 @@ export default function PerfilScreen() {
         <Text style={styles.etiqueta}>Correo (opcional)</Text>
         <TextInput value={perfil.correo} onChangeText={(valor) => actualizar('correo', valor)} placeholder="nombre@correo.com" placeholderTextColor={Colores.textoSuave} style={styles.input} keyboardType="email-address" autoCapitalize="none" accessibilityLabel="Correo electrónico" />
         {mensaje !== '' && <Text style={[styles.mensaje, esError && styles.error]}>{mensaje}</Text>}
-        {!esError && perfil.nombre.trim().length >= 3 && mensaje === '' && <Text style={styles.saludo}>¡Hola, {perfil.nombre.trim()}! 🌱</Text>}
+        {!esError && perfil.nombre.trim().length >= 3 && <Text style={styles.saludo}>¡Hola, {perfil.nombre.trim()}! 🌱</Text>}
         <Pressable onPress={guardar} style={styles.boton} accessibilityRole="button">
           <Text style={styles.textoBoton}>Guardar perfil</Text>
         </Pressable>

@@ -1,4 +1,5 @@
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 
 import { Colores } from '@/constants/colores';
 import { CATEGORIAS, type Reporte } from '@/db/reportes';
@@ -29,6 +30,12 @@ export function ReporteItem({ reporte, onCambiarEstado, onEliminar }: Props) {
           <Text style={styles.estado}>{reporte.resuelto ? 'Resuelto' : 'Pendiente'}</Text>
         </View>
       </View>
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => router.push({ pathname: '/reporte/[id]', params: { id: String(reporte.id) } })}
+        style={styles.detalleBoton}>
+        <Text style={styles.detalleTexto}>Ver detalle</Text>
+      </Pressable>
       <View style={styles.acciones}>
         <Pressable
           accessibilityRole="button"
@@ -59,6 +66,8 @@ const styles = StyleSheet.create({
   tachado: { textDecorationLine: 'line-through', color: Colores.textoSuave },
   subtitulo: { color: Colores.textoSuave, marginTop: 4 },
   estado: { color: Colores.textoSuave, fontSize: 12, marginTop: 7 },
+  detalleBoton: { alignSelf: 'flex-start', paddingVertical: 8, paddingHorizontal: 2, marginTop: 3 },
+  detalleTexto: { color: Colores.primario, fontWeight: '700' },
   acciones: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 12 },
   boton: { minWidth: 42, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   botonExito: { backgroundColor: '#DCFCE7' },

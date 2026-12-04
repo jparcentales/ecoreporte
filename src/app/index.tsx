@@ -5,16 +5,18 @@ import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleS
 
 import { ReporteItem } from '@/components/ReporteItem';
 import { Colores } from '@/constants/colores';
-import { CATEGORIAS, cambiarEstado, contarPendientes, crearReporte, eliminarReporte, listarReportes, type Categoria, type NuevoReporte, type Reporte } from '@/db/reportes';
+import { CATEGORIAS, cambiarEstado, contarPendientes, contarReportes, crearReporte, eliminarReporte, listarReportes, type Categoria, type NuevoReporte, type Reporte } from '@/db/reportes';
 import { obtenerPerfil } from '@/storage/perfil';
 
 export default function ReportesScreen() {
   const db = useSQLiteContext();
   const [reportes, setReportes] = useState<Reporte[]>([]);
+  const [totalReportes, setTotalReportes] = useState(0);
   const [pendientes, setPendientes] = useState(0);
   const [titulo, setTitulo] = useState('');
   const [barrio, setBarrio] = useState('');
   const [categoria, setCategoria] = useState<Categoria | null>(null);
+  const [filtro, setFiltro] = useState<Categoria | 'todas'>('todas');
   const [mensaje, setMensaje] = useState('');
   const [esError, setEsError] = useState(false);
 
@@ -24,10 +26,15 @@ export default function ReportesScreen() {
   };
 
   const cargar = useCallback(async () => {
-    const [lista, total] = await Promise.all([listarReportes(db), contarPendientes(db)]);
+    const [lista, total, cantidad] = await Promise.all([
+      listarReportes(db, filtro === 'todas' ? undefined : filtro),
+      contarPendientes(db),
+      contarReportes(db),
+    ]);
     setReportes(lista);
     setPendientes(total);
-  }, [db]);
+    setTotalReportes(cantidad);
+  }, [db, filtro]);
 
   useFocusEffect(
     useCallback(() => {
@@ -81,7 +88,7 @@ export default function ReportesScreen() {
             <Text style={styles.encabezado}>EcoReporte Cuenca</Text>
             <Text style={styles.intro}>Cuida tu barrio. Registra un problema ambiental y haz seguimiento.</Text>
             <View style={styles.resumen}>
-              <Text style={styles.resumenTexto}>{reportes.length} reportes</Text>
+              <Text style={styles.resumenTexto}>{totalReportes} reportes</Text>
               <Text style={styles.resumenTexto}>{pendientes} pendientes</Text>
             </View>
             <View style={styles.formulario}>
@@ -122,9 +129,31 @@ export default function ReportesScreen() {
               </Pressable>
             </View>
             <Text style={styles.tituloLista}>Reportes recientes</Text>
+            <Text style={styles.etiqueta}>Filtrar por categoría</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+              <Pressable
+                onPress={() => setFiltro('todas')}
+                style={[styles.chip, filtro === 'todas' && styles.chipSeleccionado]}>
+                <Text style={[styles.chipTexto, filtro === 'todas' && styles.chipTextoSeleccionado]}>Todas</Text>
+              </Pressable>
+              {CATEGORIAS.map((opcion) => (
+                <Pressable
+                  key={`filtro-${opcion.valor}`}
+                  onPress={() => setFiltro(opcion.valor)}
+                  style={[styles.chip, filtro === opcion.valor && styles.chipSeleccionado]}>
+                  <Text style={[styles.chipTexto, filtro === opcion.valor && styles.chipTextoSeleccionado]}>{opcion.icono} {opcion.etiqueta}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
           </View>
         }
-        ListEmptyComponent={<Text style={styles.vacio}>Todavía no hay reportes. Puedes crear el primero arriba.</Text>}
+        ListEmptyComponent={
+          <Text style={styles.vacio}>
+            {filtro === 'todas'
+              ? 'Todavía no hay reportes. Puedes crear el primero arriba.'
+              : 'No hay reportes en esta categoría todavía.'}
+          </Text>
+        }
         contentContainerStyle={styles.contenidoLista}
         keyboardShouldPersistTaps="handled"
       />

@@ -31,6 +31,7 @@ export default function RootLayout() {
             tabBarIcon: () => <Text style={{ fontSize: 20 }}>👤</Text>,
           }}
         />
+        <Tabs.Screen name="reporte" options={{ href: null, title: 'Detalle', headerShown: false }} />
       </Tabs>
     </SQLiteProvider>
   );

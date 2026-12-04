@@ -30,11 +30,26 @@ export function validarReporte(datos: NuevoReporte): string | null {
   return null;
 }
 
-export async function listarReportes(db: SQLiteDatabase): Promise<Reporte[]> {
-  const filas = await db.getAllAsync<FilaReporte>(
-    'SELECT * FROM reportes ORDER BY resuelto ASC, id DESC'
-  );
+export async function listarReportes(db: SQLiteDatabase, categoria?: Categoria): Promise<Reporte[]> {
+  const filas = categoria
+    ? await db.getAllAsync<FilaReporte>(
+        'SELECT * FROM reportes WHERE categoria = ? ORDER BY resuelto ASC, id DESC',
+        categoria
+      )
+    : await db.getAllAsync<FilaReporte>(
+        'SELECT * FROM reportes ORDER BY resuelto ASC, id DESC'
+      );
   return filas.map(aReporte);
+}
+
+export async function obtenerReporte(db: SQLiteDatabase, id: number): Promise<Reporte | null> {
+  const fila = await db.getFirstAsync<FilaReporte>('SELECT * FROM reportes WHERE id = ?', id);
+  return fila ? aReporte(fila) : null;
+}
+
+export async function contarReportes(db: SQLiteDatabase): Promise<number> {
+  const fila = await db.getFirstAsync<{ total: number }>('SELECT COUNT(*) AS total FROM reportes');
+  return fila?.total ?? 0;
 }
 
 export async function crearReporte(db: SQLiteDatabase, datos: NuevoReporte): Promise<number> {
