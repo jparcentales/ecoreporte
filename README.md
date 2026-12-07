@@ -33,7 +33,12 @@ src/
 
 ## Evidencias de funcionamiento
 
-Agrega aquí tres capturas tomadas después de ejecutar y probar la app: perfil guardado, lista de reportes y detalle con el filtro por categoría. No se incluyen capturas porque la app todavía debe abrirse en Expo Go en el teléfono.
+El informe breve incluye espacios para pegar tres capturas propias: perfil guardado, lista de reportes y app después de cerrarla y volverla a abrir. Inserta las capturas después de verificar la persistencia en Expo Go.
+
+## Informe Semana 7
+
+- [Informe en Word](docs/Informe_Semana_7_Persistencia.docx)
+- [Informe en PDF](docs/Informe_Semana_7_Persistencia.pdf)
 
 ## Comprobación manual sugerida
 
@@ -67,17 +72,13 @@ Expo. (2026). *@react-native-async-storage/async-storage*. Expo Documentation. h
 
 Se utilizó ChatGPT/Codex como apoyo para crear la estructura inicial de Expo, redactar y organizar archivos de la aplicación, y preparar este README a partir de la guía de clase. El estudiante debe revisar el código, ejecutar la aplicación, realizar las pruebas manuales y completar la tabla de trazabilidad con los cambios que haya hecho.
 
-## Trazabilidad
+## Trazabilidad del uso de IA
 
-| Requisito de la guía | Archivo(s) relacionado(s) | Estado |
-| --- | --- | --- |
-| Paleta EcoReporte | `src/constants/colores.ts` | Implementado |
-| Migración y tabla SQLite | `src/db/database.ts` | Implementado |
-| CRUD y validación de reportes | `src/db/reportes.ts` | Implementado |
-| Perfil persistente con AsyncStorage | `src/storage/perfil.ts`, `src/app/perfil.tsx` | Implementado |
-| Pestañas Reportes y Mi perfil | `src/app/_layout.tsx` | Implementado |
-| Crear, listar, resolver y eliminar reportes | `src/app/index.tsx`, `src/components/ReporteItem.tsx` | Implementado |
-| Filtro SQL parametrizado por categoría | `src/db/reportes.ts`, `src/app/index.tsx` | Implementado |
-| Pantalla de detalle con consulta por identificador | `src/app/reporte/[id].tsx`, `src/db/reportes.ts` | Implementado |
-| Cierre y reapertura en Expo Go | — | Pendiente de probar en el teléfono |
-| Evidencias de tres capturas | — | Pendiente de tomar y agregar |
+| N.º | Prompt escrito | Respuesta de IA (resumen) | Verificación o cambio |
+| --- | --- | --- | --- |
+| 1 | Revisar el proyecto y quitar el apartado de uso de IA. | Se revisó el código y se preparó el informe anterior. | La nueva rúbrica exige declaración y trazabilidad; se incorporaron ambas. |
+| 2 | Agregar evidencias e intentar incluir imágenes reales de la app. | Se señaló que las capturas deben tomarse desde la app en ejecución. | Se reservaron espacios en el informe; no se usaron imágenes simuladas. |
+| 3 | Ejecuta el archivo para que yo tome las fotos. | Se inició EcoReporte para facilitar las capturas. | La app cargó; las tres evidencias deben insertarse tras la prueba en Expo Go. |
+| 4 | Cumplir la nueva tarea con un reto SQLite, informe APA 7 y uso de IA. | Se eligió el filtro por categoría y se redactó su explicación. | Se verificó la consulta `WHERE categoria = ?`, el parámetro y las comprobaciones estáticas. |
+
+La tabla resume la evolución de las consultas; el informe contiene la declaración completa y sus espacios para evidencias.
