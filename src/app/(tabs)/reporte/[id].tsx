@@ -4,11 +4,13 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { Colores } from '@/constants/colores';
+import { useSesion } from '@/context/SesionContext';
 import { CATEGORIAS, obtenerReporte, type Reporte } from '@/db/reportes';
 
 export default function DetalleReporteScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useSQLiteContext();
+  const { usuario } = useSesion();
   const [reporte, setReporte] = useState<Reporte | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -25,7 +27,14 @@ export default function DetalleReporteScreen() {
         return () => { activo = false; };
       }
 
-      obtenerReporte(db, idNumerico)
+      if (!usuario) {
+        setReporte(null);
+        setError('Inicia sesión para consultar este reporte.');
+        setCargando(false);
+        return () => { activo = false; };
+      }
+
+      obtenerReporte(db, idNumerico, usuario.id)
         .then((resultado) => {
           if (activo) {
             setReporte(resultado);
@@ -39,7 +48,7 @@ export default function DetalleReporteScreen() {
           if (activo) setCargando(false);
         });
       return () => { activo = false; };
-    }, [db, id])
+    }, [db, id, usuario])
   );
 
   if (cargando) {

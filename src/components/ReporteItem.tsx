@@ -1,5 +1,5 @@
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 
 import { Colores } from '@/constants/colores';
 import { CATEGORIAS, type Reporte } from '@/db/reportes';
@@ -32,7 +32,7 @@ export function ReporteItem({ reporte, onCambiarEstado, onEliminar }: Props) {
       </View>
       <Pressable
         accessibilityRole="link"
-        onPress={() => router.push({ pathname: '/reporte/[id]', params: { id: String(reporte.id) } })}
+        onPress={() => router.push({ pathname: '/reporte/[id]', params: { id: String(reporte.id) } } as unknown as Href)}
         style={styles.detalleBoton}>
         <Text style={styles.detalleTexto}>Ver detalle</Text>
       </Pressable>

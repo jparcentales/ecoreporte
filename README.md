@@ -1,15 +1,27 @@
 # EcoReporte Cuenca
 
-Aplicación móvil educativa para registrar reportes ambientales de Cuenca. El perfil se conserva en AsyncStorage y los reportes en SQLite, incluso al cerrar y volver a abrir la app.
+Aplicación móvil educativa para registrar reportes ambientales de Cuenca. Cada cuenta tiene sus propios reportes y preferencias; SQLite conserva las cuentas y reportes, AsyncStorage guarda el barrio por usuario y el token móvil se conserva en SecureStore.
 
 ## Funciones
 
+- Crear una cuenta e iniciar sesión con correo y contraseña validados.
+- Guardar contraseñas como hash SHA-256 con sal individual y 1000 iteraciones; nunca se almacena la contraseña original.
+- Mantener la sesión con un token aleatorio (SecureStore en iOS/Android y localStorage solo para la demo web), con vencimiento a los 7 días.
+- Proteger Reportes y Perfil para que solo sean accesibles con sesión, y cerrar la sesión invalidando el token.
+- Limitar la lectura, creación, edición y eliminación de reportes al usuario autenticado.
+- Bloquear el inicio de sesión durante 30 segundos tras tres intentos fallidos.
 - Crear reportes de basura, áreas verdes, agua u otros problemas.
 - Validar título, categoría y barrio antes de guardar.
 - Ver reportes pendientes y resueltos; los pendientes aparecen primero y los más nuevos arriba.
 - Filtrar reportes por categoría y abrir el detalle de cada reporte.
 - Marcar un reporte como resuelto o eliminarlo con confirmación.
-- Guardar, validar y borrar el perfil local del usuario.
+- Guardar y validar las preferencias de barrio por cuenta.
+
+## Autenticación, autorización y sesión
+
+- **Autenticación:** comprobar la identidad de la cuenta al iniciar sesión verificando el correo y el hash de la contraseña.
+- **Autorización:** usar el usuario autenticado como dueño de cada consulta; por ejemplo, Luis no puede listar ni modificar los reportes de Ana.
+- **Sesión:** conservar un token aleatorio ligado a la cuenta durante un máximo de 7 días y revocarlo al cerrar sesión.
 
 ## Ejecutar
 
@@ -24,11 +36,13 @@ Abre el proyecto con Expo Go en un teléfono. Las librerías Expo se instalaron 
 
 ```text
 src/
-  app/        _layout.tsx, index.tsx, perfil.tsx, reporte/_layout.tsx, reporte/[id].tsx
-  components/ ReporteItem.tsx
+  app/        _layout.tsx, login.tsx, registro.tsx, (tabs)/index.tsx, perfil.tsx, reporte/[id].tsx
+  components/ Campo.tsx, ReporteItem.tsx
   constants/  colores.ts
-  db/         database.ts, reportes.ts
-  storage/    perfil.ts
+  context/    SesionContext.tsx
+  db/         database.ts, reportes.ts, usuarios.ts
+  seguridad/  cifrado.ts, validacion.ts
+  storage/    perfil.ts, sesion.ts
 ```
 
 ## Evidencias de funcionamiento
@@ -40,25 +54,23 @@ El informe breve incluye espacios para pegar tres capturas propias: perfil guard
 - [Informe en Word](docs/Informe_Semana_7_Persistencia.docx)
 - [Informe en PDF](docs/Informe_Semana_7_Persistencia.pdf)
 
-## Comprobación manual sugerida
+## Comprobación manual
 
 | Caso | Acción | Resultado esperado |
 | --- | --- | --- |
-| 1 | Primera apertura | Lista vacía, 0 reportes y 0 pendientes. |
-| 2 | Guardar el nombre `An` | Mensaje de error: mínimo 3 caracteres. |
-| 3 | Escribir el correo `ana@` | Mensaje de error: formato no válido. |
-| 4 | Guardar un perfil válido | Mensaje de guardado y saludo con el nombre. |
-| 5 | Volver a Reportes | El barrio del perfil aparece precargado. |
-| 6 | Escribir el título `abc` y guardar | Mensaje de error: mínimo 5 caracteres. |
-| 7 | Intentar guardar sin categoría | Mensaje de error: elige una categoría. |
-| 8 | Crear tres reportes válidos | 3 reportes, 3 pendientes y el más nuevo primero. |
-| 9 | Marcar un reporte como resuelto | El título queda tachado y el reporte pasa al final. |
-| 10 | Usar `x'); DROP TABLE reportes;--` como título | Se guarda como texto y la tabla sigue disponible. |
-| 11 | Eliminar un reporte y confirmar | El reporte desaparece de la lista. |
-| 12 | Cerrar por completo y volver a abrir Expo Go | Los reportes y el perfil siguen guardados. |
-| 13 | Borrar el perfil y volver a abrir la app | Los campos del perfil permanecen vacíos. |
-
-La guía también incluye el filtro de categoría y el detalle de un reporte, que están implementados como ampliaciones para la Parte A.
+| 1 | Abrir la app sin sesión | Aparece el login. |
+| 2 | Abrir `/perfil` directamente en web sin sesión | La ruta protegida vuelve al login. |
+| 3 | Ingresar la contraseña `clave` al registrarse | Reglas de contraseña no cumplidas en gris y mensaje de validación. |
+| 4 | Confirmar con una contraseña distinta | Mensaje “Las contraseñas no coinciden.” |
+| 5 | Completar un registro válido | Entra a Reportes con el barrio indicado precargado. |
+| 6 | Revisar la tabla `usuarios` en SQLite | Se guardan hash de 64 caracteres y sal; no existe una columna con la contraseña. |
+| 7 | Registrar dos usuarios con la misma contraseña | Los hashes son distintos porque cada cuenta tiene su propia sal. |
+| 8 | Registrar un correo ya utilizado | Mensaje “Ese correo ya está registrado.” |
+| 9 | Cerrar y volver a abrir Expo Go | La sesión sigue iniciada. |
+| 10 | Cerrar sesión desde Perfil | Vuelve al login y el token queda invalidado. |
+| 11 | Probar un correo válido inexistente y una clave incorrecta | Ambos muestran el mismo mensaje genérico de credenciales. |
+| 12 | Fallar el inicio de sesión tres veces | Bloqueo de 30 segundos con cuenta regresiva. |
+| 13 | Registrar dos cuentas y crear reportes desde ambas | Cada usuario solo ve y modifica sus propios reportes. |
 
 ## Referencias
 
@@ -67,6 +79,12 @@ Expo. (2026). *Create a project*. Expo Documentation. https://docs.expo.dev/get-
 Expo. (2026). *SQLite*. Expo Documentation. https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/
 
 Expo. (2026). *@react-native-async-storage/async-storage*. Expo Documentation. https://docs.expo.dev/versions/v58.0.0/sdk/async-storage/
+
+Expo. (2026). *Crypto*. Expo Documentation. https://docs.expo.dev/versions/v58.0.0/sdk/crypto/
+
+Expo. (2026). *SecureStore*. Expo Documentation. https://docs.expo.dev/versions/v58.0.0/sdk/securestore/
+
+Expo. (2026). *Expo Router Stack*. Expo Documentation. https://docs.expo.dev/versions/v58.0.0/sdk/router/stack/
 
 ## Declaración de uso de inteligencia artificial
 

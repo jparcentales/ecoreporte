@@ -5,11 +5,13 @@ import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleS
 
 import { ReporteItem } from '@/components/ReporteItem';
 import { Colores } from '@/constants/colores';
+import { useSesion } from '@/context/SesionContext';
 import { CATEGORIAS, cambiarEstado, contarPendientes, contarReportes, crearReporte, eliminarReporte, listarReportes, type Categoria, type NuevoReporte, type Reporte } from '@/db/reportes';
 import { obtenerPerfil } from '@/storage/perfil';
 
 export default function ReportesScreen() {
   const db = useSQLiteContext();
+  const { usuario } = useSesion();
   const [reportes, setReportes] = useState<Reporte[]>([]);
   const [totalReportes, setTotalReportes] = useState(0);
   const [pendientes, setPendientes] = useState(0);
@@ -26,28 +28,30 @@ export default function ReportesScreen() {
   };
 
   const cargar = useCallback(async () => {
+    if (!usuario) return;
     const [lista, total, cantidad] = await Promise.all([
-      listarReportes(db, filtro === 'todas' ? undefined : filtro),
-      contarPendientes(db),
-      contarReportes(db),
+      listarReportes(db, usuario.id, filtro === 'todas' ? undefined : filtro),
+      contarPendientes(db, usuario.id),
+      contarReportes(db, usuario.id),
     ]);
     setReportes(lista);
     setPendientes(total);
     setTotalReportes(cantidad);
-  }, [db, filtro]);
+  }, [db, filtro, usuario]);
 
   useFocusEffect(
     useCallback(() => {
       let activo = true;
       (async () => {
-        const perfil = await obtenerPerfil();
+        if (!usuario) return;
+        const perfil = await obtenerPerfil(usuario.id);
         if (activo) {
           setBarrio((actual) => actual.trim() === '' ? perfil.barrio : actual);
           await cargar();
         }
       })().catch(() => mostrarMensaje('No se pudieron cargar los datos.', true));
       return () => { activo = false; };
-    }, [cargar])
+    }, [cargar, usuario])
   );
 
   const guardar = async () => {
@@ -57,7 +61,8 @@ export default function ReportesScreen() {
     }
     const datos: NuevoReporte = { titulo, categoria, barrio };
     try {
-      await crearReporte(db, datos);
+      if (!usuario) return;
+      await crearReporte(db, usuario.id, datos);
       setTitulo('');
       setCategoria(null);
       mostrarMensaje('Reporte guardado en este teléfono.');
@@ -68,13 +73,23 @@ export default function ReportesScreen() {
   };
 
   const actualizarEstado = async (id: number, resuelto: boolean) => {
-    await cambiarEstado(db, id, resuelto);
-    await cargar();
+    if (!usuario) return;
+    try {
+      await cambiarEstado(db, id, usuario.id, resuelto);
+      await cargar();
+    } catch (error) {
+      mostrarMensaje(error instanceof Error ? error.message : 'No se pudo actualizar el reporte.', true);
+    }
   };
 
   const quitar = async (id: number) => {
-    await eliminarReporte(db, id);
-    await cargar();
+    if (!usuario) return;
+    try {
+      await eliminarReporte(db, id, usuario.id);
+      await cargar();
+    } catch (error) {
+      mostrarMensaje(error instanceof Error ? error.message : 'No se pudo eliminar el reporte.', true);
+    }
   };
 
   return (
